@@ -1,0 +1,45 @@
+[project]
+name = "learning-behaviour"
+version = "0.1.0"
+description = "Instrumented training of the CS336 A1 transformer to record per-weight learning behaviour"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "einops>=0.8",
+    "jaxtyping>=0.3",
+    "numpy>=2.0",
+    "regex>=2024.11.6",
+    "torch>=2.6",
+    "tqdm>=4.67",
+]
+
+[dependency-groups]
+dev = [
+    "psutil>=7",
+    "pytest>=8",
+    "pytest-timeout",
+    "ruff>=0.8",
+    "tiktoken>=0.9",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.0,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "tinylm"
+module-root = ""
+
+[tool.uv]
+package = true
+python-preference = "managed"
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "tests_lb"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["tests", "tinylm"]
+
+[tool.ruff.lint]
+extend-select = ["UP", "I"]
+ignore = ["F722"]

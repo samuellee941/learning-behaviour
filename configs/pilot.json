@@ -1,0 +1,60 @@
+{
+  "run_id": "pilot",
+  "train_data": "/scratch/midway3/samuellee/lb/data/TinyStoriesV2-GPT4-train.bin",
+  "val_data": "/scratch/midway3/samuellee/lb/data/TinyStoriesV2-GPT4-valid.bin",
+  "runs_root": "/scratch/midway3/samuellee/lb/runs",
+  "scratch_root": "/scratch/midway3/samuellee/lb",
+  "quota_gb": 95.0,
+
+  "vocab_size": 10000,
+  "context_length": 256,
+  "d_model": 512,
+  "num_layers": 4,
+  "num_heads": 16,
+  "d_ff": 1344,
+  "rope_theta": 10000.0,
+
+  "batch_size": 128,
+  "max_steps": 10000,
+  "max_lr": 0.002,
+  "min_lr": 0.0002,
+  "warmup_steps": 400,
+  "cosine_cycle_steps": 10000,
+  "beta1": 0.9,
+  "beta2": 0.95,
+  "eps": 1e-08,
+  "weight_decay": 0.1,
+  "grad_clip": 1.0,
+
+  "init_seed": 0,
+  "data_seed": 0,
+  "val_seed": 1234,
+  "induction_seed": 4321,
+  "sample_seed": 777,
+
+  "deterministic": true,
+  "allow_tf32": false,
+  "attention_impl": "naive",
+  "compile": false,
+  "device": "auto",
+
+  "eval_interval": 100,
+  "eval_batches": 40,
+  "final_full_eval": true,
+  "induction_seqs": 32,
+  "induction_repeat_len": 128,
+  "induction_attention": true,
+
+  "checkpoint_interval": 1000,
+
+  "record": true,
+  "snapshot_schedule": [[0, 5000, 10], [5000, 10000, 20]],
+  "accum_interval": 1000,
+  "sample_per_tensor": 512,
+  "spark_sigma": 3.0,
+  "spark_ema_beta": 0.99,
+  "spark_warmup": 100,
+  "snapshot_inflight": 3,
+
+  "log_interval": 10
+}

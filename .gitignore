@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+runs/
+local_runs/
+*.f32
+*.pt
+.DS_Store
+
+# local-only (cluster access notes and agent briefs)
+keys/
+briefs/
