@@ -10,7 +10,7 @@ Just by observing trends of learning across different groups, can we develop som
 
 A "direction" is defined by how the network reads and writes it. For a reader (Q/K/V, FFN-in, the unembedding), each row is a query direction, and together the rows span the reader's subspace — anything orthogonal to it is invisible to the reader. Within that subspace, the SVD tells you the "weighted influence" of each direction: the reader's effective subspace. (A whole matrix spans all 512 dimensions, so invisibility is mostly graded; it is exact only per attention head, which reads 32.) Writers (embedding, attention output, FFN-out) are read the same way, through the directions they write into. None of these directions have to be directly convertible to human-understandable prose — they just indicate the informational direction(s) relevant for the reader's role. The SVDs are taken at every snapshot, so neurons and directions are always evaluated against the *current* importance, and we can watch that importance change.
 
-An SVD gives at most 512 orthogonal directions, but the residual stream can hold more independent "traits" than that, each with its magnitude along its direction as the indicator of the trait — superposition: traits packed in at rough angles, which works because only a few are active at once (at the cost of some approximation and overlap). The weights already carry such overcomplete sets (the unembedding's 10,000 token rows; each FFN's 1,344 neurons). For the residual stream itself, a sparse autoencoder trained on the final snapshot recovers the traits, and their movement over training is approximated through the per-snapshot SVDs: how strongly each reader reads, and each writer writes, each final trait. Basis directions (single coordinates) are the first pass.
+An SVD gives at most 512 orthogonal directions, but the residual stream can hold more independent "traits" than that, each with its magnitude along its direction as the indicator of the trait — superposition (Elhage et al. 2022): traits packed in at rough angles, which works because only a few are active at once (at the cost of some approximation and overlap). The weights already carry such overcomplete sets (the unembedding's 10,000 token rows; each FFN's 1,344 neurons). For the residual stream itself, a sparse autoencoder trained on the final snapshot recovers the traits, and their movement over training is approximated through the per-snapshot SVDs: how strongly each reader reads, and each writer writes, each final trait. Basis directions (single coordinates) are the first pass.
 
 This first pass is characterisation, judged two ways: **consistency** (does a direction behave the same in every tensor that reads or writes it?) and **prediction** (does something measured independently of its training dynamics — how often it fires, whether the unembedding reads it, what removing it costs — predict how it learns?).
 
@@ -30,7 +30,7 @@ This first pass is characterisation, judged two ways: **consistency** (does a di
 
 **H3: Frequent subjects → selected direction (via reverse-engineering + what is triggered the most?) will converge earlier** — become an early deep structure — then, less frequent subjects will only be able to learn their place with respect to the more core/deeper structure.
 
-- *Test (frequency).* Token rows have a known frequency (count in the training data), so no reverse-engineering is needed: Spearman(log frequency, convergence time) for embedding rows and for unembedding rows; prediction negative. Every unembedding row gets gradient on every step, so a frequency effect there isn't just update count. For superposed traits, firing frequency stands in for subject frequency. Cf. Chang & Bergen (2022); Belrose et al. (2024).
+- *Test (frequency).* Token rows have a known frequency (count in the training data), so no reverse-engineering is needed: Spearman(log frequency, convergence time) for embedding rows and for unembedding rows; prediction negative. Every unembedding row gets gradient on every step, so a frequency effect there isn't just update count. For superposed traits, firing frequency stands in for subject frequency. Cf. Chang & Bergen (2022).
 - *Test (anchoring).* Express each token's embedding relative to the most frequent tokens (its cosine profile to the top-K). Prediction: rare tokens' profiles stabilise only after the frequent tokens themselves have converged.
 - *Falsified if* the correlation is ≥ 0, or there's no lag.
 
@@ -45,13 +45,13 @@ This first pass is characterisation, judged two ways: **consistency** (does a di
 ## More queries (no hypotheses)
 
 1. Can we reverse-engineer directions to words and get some intuition of what (in prose) is early-convergence, frequent learning, etc.? Unembedding directions can be read straight from the weights (the tokens each one promotes); other directions and superposed traits through the validation text that most activates them.
-2. Will observing the learning curve (loss) tell us something? — ie. at a phase change, do we see similar/relevant trends in our weight-graphs; will we be able to point at phases of learning and make inference? Grokking itself isn't expected (one pass over the data, nothing to memorise first); the anchor is induction-head formation (Olsson et al. 2022), tracked by an induction score. Phase changes in the loss (overall, and by token-frequency bucket) are tested for alignment with group-level statistics against circularly shifted nulls. Cf. Hoogland et al. (2024).
+2. Will observing the learning curve (loss) tell us something? — ie. at a phase change, do we see similar/relevant trends in our weight-graphs; will we be able to point at phases of learning and make inference? Grokking itself isn't expected (one pass over the data, nothing to memorise first); the anchor is induction-head formation (Olsson et al. 2022), tracked by an induction score. Phase changes in the loss (overall, and by token-frequency bucket) are tested for alignment with group-level statistics against circularly shifted nulls.
 3. Superposed directions are formulated through training — so prior, they were different. At what point are they "set"? Two clocks: when a direction's meaning stops changing (what fires it), and when its geometry stops moving. Here: the final traits, tracked through the per-snapshot SVDs (when each reader starts reading, and each writer writing, each one), and each reader's effective subspace against its own final version (principal angles) — when it stops rotating. Tracing traits that form and dissolve along the way is Stage C.
 
 ## Agenda
 
 - **A — characterisation (this experiment).** H1–H4 and queries 1–3 (3 partly), over a 2×2 of seeds.
-- **B — layer dependence (later).** Re-run, except initialise the bottom block AT what it would've learned — so it already "knows" its part. Does it stay the same while the layers above go where we'd expect, OR do the layers above adjust it (adjustment goes both ways)? And does that give better loss (the layer above tunes the one below for more detail) or similar loss (it just re-tunes out of "character")? Frozen vs trainable arms separate the two; the reverse (top block pre-set) tests downward dependence. Cf. Yosinski et al. (2014).
+- **B — layer dependence (later).** Re-run, except initialise the bottom block AT what it would've learned — so it already "knows" its part. Does it stay the same while the layers above go where we'd expect, OR do the layers above adjust it (adjustment goes both ways)? And does that give better loss (the layer above tunes the one below for more detail) or similar loss (it just re-tunes out of "character")? Frozen vs trainable arms separate the two; the reverse (top block pre-set) tests downward dependence.
 - **C — superposition through training (later).** Sparse autoencoders per checkpoint, or one crosscoder across checkpoints (Lindsey et al. 2024), to answer query 3 properly.
 
 ## Setup
@@ -76,7 +76,7 @@ This first pass is characterisation, judged two ways: **consistency** (does a di
 **Definitions.**
 
 - *g*: raw gradient, before clipping. *u*: the AdamW update without weight decay, √(1−β₂ᵗ)/(1−β₁ᵗ) · m/(√v + ε). *Δθ*: actual change, θₜ − θₜ₋₁. "Usage" is measured with u, since weight decay moves every weight on every step.
-- *Convergence time*: first step after which a unit stays within a threshold of its final value — by distance (relative to its starting distance) and, for vectors, by angle. Thresholds fixed on the pilot.
+- *Convergence time*: first step after which a unit stays within a threshold of its final value — by distance (relative to its starting distance) and, for vectors, by angle. Thresholds fixed on the pilot. Groups are compared by rank (the cosine schedule compresses late movement).
 - *Jitter*: mean step size, |u| divided by the learning rate (the cosine schedule otherwise shrinks every late step).
 - *Spark*: |Δθ| > 3 × that weight's running RMS of Δθ (EMA, β = 0.99), counted after step 100. Provisional; fixed on the pilot.
 - *Effective reader / writer*: W·diag(g), with g the gain of the RMSNorm in front of it; attention as the QK and OV products per head (W_QᵀW_K, W_O·W_V); the FFN's w1 and w3 stacked (they read jointly through the gate). A reader's directions are its row space (right singular vectors); a writer's are its column space (left singular vectors).
@@ -84,9 +84,9 @@ This first pass is characterisation, judged two ways: **consistency** (does a di
 - *Row alignment*: share of a row (a neuron's or token's direction) inside its reader's current top-k singular subspace.
 - *Subspace tracking*: top-k singular subspaces compared across snapshots by principal angles. Individual singular directions are matched by overlap, not by index — they swap order when singular values cross.
 
-**Computed afterwards, from the snapshots.** SVDs of every effective reader and writer at every snapshot (751); the dark subspace and the communication-directions at every snapshot. Superposed traits: sparse autoencoders on residual-stream activations of the final snapshot (two dictionary sizes; reconstruction quality reported). Firing frequencies and top-activating text. Ablation cost per direction. Loss by token-frequency bucket over training. Token frequencies from the training data.
+**Computed afterwards, from the snapshots.** SVDs of every effective reader and writer at every snapshot (751); the dark subspace and the communication-directions at every snapshot. Superposed traits: sparse autoencoders (Bricken et al. 2023) on residual-stream activations of the final snapshot, fitted on TinyStories training text and checked on the validation text (two dictionary sizes; reconstruction quality reported). Firing frequencies and top-activating text. Ablation cost per direction. Loss by token-frequency bucket over training. Token frequencies from the training data.
 
-**Controls.** Shuffled groupings. A randomly rotated residual basis (are the axes special at all?). Heads analysed through W_QᵀW_K and W_O·W_V, which don't change when a head's internal axes are rotated.
+**Controls.** Shuffled groupings. A randomly rotated residual basis (are the axes special at all?): axis-level results count only where they beat it. Heads analysed through W_QᵀW_K and W_O·W_V, which don't change when a head's internal axes are rotated.
 
 **Inference.** Within-run statistics over many units; a confirmatory claim must hold in each confirmatory run. Runs sharing an initialisation share axis identity, so they separate effects set by initialisation from effects set by data order. Neurons aren't the same units across initialisations; comparisons there are between statistics, not neurons.
 
@@ -109,15 +109,13 @@ Pending: the pilot (`i0_d0`) is queued.
 
 ## Limitations
 
-- One small model (22.7M parameters, 4 layers) on a narrow dataset (TinyStories' simple vocabulary); trends may not transfer to larger models or richer text.
-- One pilot and three confirmatory runs: replication is thin.
-- Superposition: a basis direction or singular direction blends many traits, which averages differences away. Differences found are real; no difference can't be read as "no trend".
-- The autoencoder's traits are the sparsest explanation of the final activations, not guaranteed to be the model's own: their granularity depends on dictionary size (traits split into finer ones, or get absorbed into one another), and some traits may not be single directions at all (some sit on circles). They're fixed at the end, so traits that formed and dissolved earlier are invisible here (Stage C).
-- Importance is measured from the weights (what a reader would respond to), not from use (what it does respond to on real text).
-- Convergence is measured towards the final weights, which every unit reaches by construction, and the cosine schedule compresses late movement; groups are compared by rank, with steps normalised by the learning rate.
-- Timing is observational: order isn't dependence (Stage B).
-- Residual axes are only weakly privileged (RMSNorm's per-axis gain, Adam's per-coordinate steps); axis-level results count only where they beat the rotated-basis control.
-- Individual weights inside a head aren't identifiable (rotating a head's internal axes leaves its function unchanged); heads are measured through QK/OV products.
+Where the experiment stops, and the logical next step from each.
+
+- **One small model, narrow text, four runs.** 22.7M parameters, 4 layers, TinyStories' simple vocabulary, 2×2 seeds: trends may not transfer to larger models or richer text, and replication is thin. *Next:* a larger model on broader text, with more seeds.
+- **Observation, not dependence.** It shows when parts learn and in what order; order isn't dependence. *Next:* Stage B — pre-set a block and see what the rest do.
+- **Directions are approximations.** A basis or singular direction blends many traits, which averages differences away (a difference found is real; no difference isn't "no trend"). The autoencoder's traits are the sparsest explanation of the final activations, not guaranteed to be the model's own: their granularity is set by the dictionary size, and not every trait is a single direction. *Next:* causal tests — steer along each trait and check the outputs change as its top-activating text predicts.
+- **Anchored at the end.** Traits come from the final snapshot, so ones that formed and dissolved along the way are invisible; and "converged" means settled relative to where training stopped. *Next:* Stage C, and training past 10,000 steps to see whether settled parts stay settled.
+- **Capacity, not use.** Importance comes from the weights (what a reader would respond to), not from what flows through on real text. *Next:* weight importance by replayed activations.
 
 ## Log
 
@@ -126,19 +124,12 @@ Pending: the pilot (`i0_d0`) is queued.
 
 ## References
 
-- Belrose et al. (2024). Neural Networks Learn Statistics of Increasing Complexity.
 - Bricken et al. (2023). Towards Monosemanticity: Decomposing Language Models With Dictionary Learning.
 - Cancedda (2024). Spectral Filters, Dark Signals, and Attention Sinks.
 - Chang & Bergen (2022). Word Acquisition in Neural Language Models.
-- Chanin et al. (2024). A is for Absorption: Studying Feature Splitting and Absorption in Sparse Autoencoders.
 - Elhage et al. (2021). A Mathematical Framework for Transformer Circuits.
 - Elhage et al. (2022). Toy Models of Superposition.
-- Elhage, Lasenby & Olah (2023). Privileged Bases in the Transformer Residual Stream.
-- Engels et al. (2024). Not All Language Model Features Are Linear.
-- Hoogland et al. (2024). The Developmental Landscape of In-Context Learning.
 - Lindsey et al. (2024). Sparse Crosscoders for Cross-Layer Features and Model Diffing.
-- Olshausen & Field (1997). Sparse Coding with an Overcomplete Basis Set: A Strategy Employed by V1?
 - Olsson et al. (2022). In-context Learning and Induction Heads.
 - Raghu et al. (2017). SVCCA: Singular Vector Canonical Correlation Analysis for Deep Learning Dynamics and Interpretability.
 - Stolfo et al. (2024). Confidence Regulation Neurons in Language Models.
-- Yosinski et al. (2014). How Transferable Are Features in Deep Neural Networks?
